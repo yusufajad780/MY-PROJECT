@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Vidyalaya | School Management System</title>
+
+<!-- Google Fonts: Merriweather for headings (academic feel), Inter for body/data -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ============ LOADING OVERLAY (shown briefly on load / during actions) ============ -->
+  <div id="loadingOverlay" class="loading-overlay">
+    <div class="loader-seal">
+      <div class="loader-ring"></div>
+      <span>V</span>
+    </div>
+    <p>Loading Vidyalaya...</p>
+  </div>
+
+  <!-- ============ TOAST NOTIFICATION CONTAINER ============ -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- ============ APP SHELL ============ -->
+  <div class="app-shell">
+
+    <!-- ================= SIDEBAR ================= -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-seal">V</div>
+        <div class="brand-text">
+          <h1>Vidyalaya</h1>
+          <span>School Admin Suite</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-page="dashboard">
+          <span class="nav-icon">&#9636;</span> Dashboard
+        </button>
+        <button class="nav-item" data-page="students">
+          <span class="nav-icon">&#128101;</span> Students
+        </button>
+        <button class="nav-item" data-page="addStudent">
+          <span class="nav-icon">&#10133;</span> Add Student
+        </button>
+        <button class="nav-item" data-page="fees">
+          <span class="nav-icon">&#8377;</span> Fee Management
+        </button>
+        <button class="nav-item" data-page="reports">
+          <span class="nav-icon">&#128202;</span> Reports &amp; Charts
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="darkModeToggle" class="theme-toggle">
+          <span id="themeIcon">&#9728;</span> <span id="themeLabel">Light Mode</span>
+        </button>
+        <p class="sidebar-tagline">"Every record, a story."</p>
+      </div>
+    </aside>
+
+    <!-- ================= MAIN CONTENT ================= -->
+    <div class="main-wrap">
+
+      <!-- ---------- TOP NAVBAR ---------- -->
+      <header class="topbar">
+        <button id="sidebarBtn" class="hamburger" aria-label="Toggle sidebar">&#9776;</button>
+        <h2 id="pageTitle">Dashboard</h2>
+
+        <div class="topbar-search">
+          <input type="text" id="globalSearch" placeholder="Search by name, roll no, enrollment no, class, father's name..." />
+          <span class="search-icon">&#128269;</span>
+        </div>
+
+        <div class="topbar-actions">
+          <span class="admin-chip">Admin</span>
+        </div>
+      </header>
+
+      <!-- ---------- PAGE: DASHBOARD ---------- -->
+      <section class="page active" id="page-dashboard">
+
+        <div class="stat-grid">
+          <div class="stat-card ledger">
+            <div class="stat-icon">&#128101;</div>
+            <div class="stat-info">
+              <span class="stat-label">Total Students</span>
+              <span class="stat-value" id="statTotalStudents">0</span>
+            </div>
+          </div>
+          <div class="stat-card ledger success">
+            <div class="stat-icon">&#10003;</div>
+            <div class="stat-info">
+              <span class="stat-label">Fee Collected</span>
+              <span class="stat-value" id="statFeeCollected">₹0</span>
+            </div>
+          </div>
+          <div class="stat-card ledger danger">
+            <div class="stat-icon">&#9203;</div>
+            <div class="stat-info">
+              <span class="stat-label">Pending Fees</span>
+              <span class="stat-value" id="statFeePending">₹0</span>
+            </div>
+          </div>
+          <div class="stat-card ledger info">
+            <div class="stat-icon">&#127891;</div>
+            <div class="stat-info">
+              <span class="stat-label">Classes Running</span>
+              <span class="stat-value" id="statClasses">0</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Quick Student Search</h3>
+            </div>
+            <div class="panel-body">
+              <input type="text" id="dashboardSearch" placeholder="Type a student name or roll number..." />
+              <div id="dashboardSearchResults" class="quick-results"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3>Recently Added Students</h3>
+            </div>
+            <div class="panel-body">
+              <table class="data-table" id="recentStudentsTable">
+                <thead>
+                  <tr><th>Photo</th><th>Name</th><th>Class</th><th>Roll No</th><th>Status</th></tr>
+                </thead>
+                <tbody id="recentStudentsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- PAGE: STUDENTS (List / Search / Filter / CRUD) ---------- -->
+      <section class="page" id="page-students">
+        <div class="panel">
+          <div class="panel-head row-between">
+            <h3>All Students</h3>
+            <button class="btn-primary" id="btnGoToAdd">+ Add New Student</button>
+          </div>
+          <div class="panel-body">
+
+            <div class="filter-bar">
+              <input type="text" id="studentSearchInput" placeholder="Search by name, roll no, enrollment no, class, father's name..." />
+              <select id="filterClass"><option value="">All Classes</option></select>
+              <select id="filterSection"><option value="">All Sections</option></select>
+              <select id="filterFeeStatus">
+                <option value="">All Fee Status</option>
+                <option value="Paid">Paid</option>
+                <option value="Partial">Partial</option>
+                <option value="Pending">Pending</option>
+              </select>
+              <button class="btn-secondary" id="btnClearFilters">Clear</button>
+            </div>
+
+            <div class="table-scroll">
+              <table class="data-table" id="studentsTable">
+                <thead>
+                  <tr>
+                    <th>Photo</th><th>Name</th><th>Roll No</th><th>Class</th><th>Section</th>
+                    <th>Father's Name</th><th>Mobile</th><th>Fee Status</th><th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="studentsTableBody"></tbody>
+              </table>
+              <p class="empty-msg" id="studentsEmptyMsg" style="display:none;">No students found. Try adjusting your search or filters.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- PAGE: ADD / EDIT STUDENT FORM ---------- -->
+      <section class="page" id="page-addStudent">
+        <form id="studentForm" class="student-form" novalidate>
+          <input type="hidden" id="studentId" />
+
+          <!-- Photo -->
+          <div class="form-panel photo-panel">
+            <div class="photo-preview" id="photoPreview">
+              <span id="photoPlaceholder">No Photo</span>
+              <img id="photoImg" style="display:none;" alt="Student Photo" />
+            </div>
+            <label class="btn-secondary file-btn">
+              Upload Photo (optional)
+              <input type="file" id="studentPhoto" accept="image/*" hidden />
+            </label>
+          </div>
+
+          <!-- Personal Details -->
+          <fieldset class="form-panel">
+            <legend>Personal Information</legend>
+            <div class="form-grid">
+              <div class="field">
+                <label for="studentName">Student Name *</label>
+                <input type="text" id="studentName" required />
+                <span class="field-error" id="err-studentName"></span>
+              </div>
+              <div class="field">
+                <label for="rollNo">Roll Number *</label>
+                <input type="text" id="rollNo" required />
+                <span class="field-error" id="err-rollNo"></span>
+              </div>
+              <div class="field">
+                <label for="enrollmentNo">Enrollment Number *</label>
+                <input type="text" id="enrollmentNo" required />
+                <span class="field-error" id="err-enrollmentNo"></span>
+              </div>
+              <div class="field">
+                <label for="admissionNo">Admission Number *</label>
+                <input type="text" id="admissionNo" required />
+                <span class="field-error" id="err-admissionNo"></span>
+              </div>
+              <div class="field">
+                <label for="studentClass">Class *</label>
+                <input type="text" id="studentClass" placeholder="e.g. 8" required />
+                <span class="field-error" id="err-studentClass"></span>
+              </div>
+              <div class="field">
+                <label for="studentSection">Section *</label>
+                <input type="text" id="studentSection" placeholder="e.g. A" required />
+                <span class="field-error" id="err-studentSection"></span>
+              </div>
+              <div class="field">
+                <label for="dob">Date of Birth *</label>
+                <input type="date" id="dob" required />
+                <span class="field-error" id="err-dob"></span>
+              </div>
+              <div class="field">
+                <label for="gender">Gender *</label>
+                <select id="gender" required>
+                  <option value="">Select</option>
+                  <option>Male</option>
+                  <option>Female</option>
+                  <option>Other</option>
+                </select>
+                <span class="field-error" id="err-gender"></span>
+              </div>
+              <div class="field">
+                <label for="mobile">Mobile Number *</label>
+                <input type="text" id="mobile" placeholder="10-digit number" required />
+                <span class="field-error" id="err-mobile"></span>
+              </div>
+              <div class="field">
+                <label for="email">Email *</label>
+                <input type="email" id="email" required />
+                <span class="field-error" id="err-email"></span>
+              </div>
+              <div class="field">
+                <label for="bloodGroup">Blood Group *</label>
+                <select id="bloodGroup" required>
+                  <option value="">Select</option>
+                  <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+                  <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+                </select>
+                <span class="field-error" id="err-bloodGroup"></span>
+              </div>
+              <div class="field">
+                <label for="aadhaar">Aadhaar Number (optional)</label>
+                <input type="text" id="aadhaar" placeholder="12-digit number" />
+                <span class="field-error" id="err-aadhaar"></span>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Parent Details -->
+          <fieldset class="form-panel">
+            <legend>Parent Details</legend>
+            <div class="form-grid">
+              <div class="field">
+                <label for="fatherName">Father's Name *</label>
+                <input type="text" id="fatherName" required />
+                <span class="field-error" id="err-fatherName"></span>
+              </div>
+              <div class="field">
+                <label for="fatherMobile">Father's Mobile Number *</label>
+                <input type="text" id="fatherMobile" required />
+                <span class="field-error" id="err-fatherMobile"></span>
+              </div>
+              <div class="field">
+                <label for="fatherOccupation">Father's Occupation *</label>
+                <input type="text" id="fatherOccupation" required />
+                <span class="field-error" id="err-fatherOccupation"></span>
+              </div>
+              <div class="field">
+                <label for="motherName">Mother's Name *</label>
+                <input type="text" id="motherName" required />
+                <span class="field-error" id="err-motherName"></span>
+              </div>
+              <div class="field">
+                <label for="motherMobile">Mother's Mobile Number *</label>
+                <input type="text" id="motherMobile" required />
+                <span class="field-error" id="err-motherMobile"></span>
+              </div>
+              <div class="field">
+                <label for="motherOccupation">Mother's Occupation *</label>
+                <input type="text" id="motherOccupation" required />
+                <span class="field-error" id="err-motherOccupation"></span>
+              </div>
+              <div class="field">
+                <label for="guardianName">Guardian Name (optional)</label>
+                <input type="text" id="guardianName" />
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Address Details -->
+          <fieldset class="form-panel">
+            <legend>Address Details</legend>
+            <div class="form-grid">
+              <div class="field">
+                <label for="houseNo">House Number *</label>
+                <input type="text" id="houseNo" required />
+                <span class="field-error" id="err-houseNo"></span>
+              </div>
+              <div class="field">
+                <label for="village">Village / City *</label>
+                <input type="text" id="village" required />
+                <span class="field-error" id="err-village"></span>
+              </div>
+              <div class="field">
+                <label for="postOffice">Post Office *</label>
+                <input type="text" id="postOffice" required />
+                <span class="field-error" id="err-postOffice"></span>
+              </div>
+              <div class="field">
+                <label for="policeStation">Police Station *</label>
+                <input type="text" id="policeStation" required />
+                <span class="field-error" id="err-policeStation"></span>
+              </div>
+              <div class="field">
+                <label for="district">District *</label>
+                <input type="text" id="district" required />
+                <span class="field-error" id="err-district"></span>
+              </div>
+              <div class="field">
+                <label for="state">State *</label>
+                <input type="text" id="state" required />
+                <span class="field-error" id="err-state"></span>
+              </div>
+              <div class="field">
+                <label for="pinCode">PIN Code *</label>
+                <input type="text" id="pinCode" required />
+                <span class="field-error" id="err-pinCode"></span>
+              </div>
+              <div class="field full-width">
+                <label for="fullAddress">Full Address *</label>
+                <textarea id="fullAddress" rows="2" required></textarea>
+                <span class="field-error" id="err-fullAddress"></span>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Academic Details -->
+          <fieldset class="form-panel">
+            <legend>Academic Details</legend>
+            <div class="form-grid">
+              <div class="field">
+                <label for="currentClass">Current Class *</label>
+                <input type="text" id="currentClass" required />
+                <span class="field-error" id="err-currentClass"></span>
+              </div>
+              <div class="field">
+                <label for="academicSection">Section *</label>
+                <input type="text" id="academicSection" required />
+                <span class="field-error" id="err-academicSection"></span>
+              </div>
+              <div class="field">
+                <label for="session">Session *</label>
+                <input type="text" id="session" placeholder="e.g. 2026-27" required />
+                <span class="field-error" id="err-session"></span>
+              </div>
+              <div class="field">
+                <label for="admissionDate">Admission Date *</label>
+                <input type="date" id="admissionDate" required />
+                <span class="field-error" id="err-admissionDate"></span>
+              </div>
+              <div class="field">
+                <label for="previousSchool">Previous School</label>
+                <input type="text" id="previousSchool" />
+              </div>
+              <div class="field">
+                <label for="studentStatus">Status *</label>
+                <select id="studentStatus" required>
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+              </div>
+            </div>
+          </fieldset>
+
+          <!-- Fee Details -->
+          <fieldset class="form-panel">
+            <legend>Fee Details</legend>
+            <div class="form-grid">
+              <div class="field">
+                <label for="totalFee">Total Fee *</label>
+                <input type="number" id="totalFee" min="0" required />
+                <span class="field-error" id="err-totalFee"></span>
+              </div>
+              <div class="field">
+                <label for="amountPaid">Amount Paid *</label>
+                <input type="number" id="amountPaid" min="0" required />
+                <span class="field-error" id="err-amountPaid"></span>
+              </div>
+              <div class="field">
+                <label>Remaining Fee</label>
+                <input type="text" id="remainingFeeDisplay" disabled value="0" />
+              </div>
+              <div class="field">
+                <label for="paymentDate">Payment Date *</label>
+                <input type="date" id="paymentDate" required />
+              </div>
+              <div class="field">
+                <label for="paymentMode">Payment Mode *</label>
+                <select id="paymentMode" required>
+                  <option>Cash</option><option>UPI</option><option>Card</option><option>Bank</option>
+                </select>
+              </div>
+            </div>
+          </fieldset>
+
+          <div class="form-actions">
+            <button type="submit" class="btn-primary" id="submitBtn">Save Student</button>
+            <button type="button" class="btn-secondary" id="cancelFormBtn">Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- ---------- PAGE: FEE MANAGEMENT ---------- -->
+      <section class="page" id="page-fees">
+        <div class="panel">
+          <div class="panel-head">
+            <h3>Fee Management</h3>
+          </div>
+          <div class="panel-body">
+            <div class="filter-bar">
+              <input type="text" id="feeSearchInput" placeholder="Search student to manage fees..." />
+            </div>
+            <div class="table-scroll">
+              <table class="data-table" id="feeTable">
+                <thead>
+                  <tr>
+                    <th>Name</th><th>Class</th><th>Total Fee</th><th>Paid</th><th>Remaining</th><th>Status</th><th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="feeTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- PAGE: REPORTS & CHARTS ---------- -->
+      <section class="page" id="page-reports">
+        <div class="panel">
+          <div class="panel-head row-between">
+            <h3>Reports &amp; Data Export</h3>
+            <div class="report-actions">
+              <button class="btn-secondary" id="exportCsvBtn">Export CSV</button>
+              <button class="btn-secondary" id="exportPdfBtn">Export / Print PDF</button>
+            </div>
+          </div>
+          <div class="panel-body charts-grid">
+            <div class="chart-box">
+              <h4>Students per Class</h4>
+              <canvas id="classChart" width="380" height="240"></canvas>
+            </div>
+            <div class="chart-box">
+              <h4>Fee Status Breakdown</h4>
+              <canvas id="feeChart" width="380" height="240"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- ============ MODAL: STUDENT PROFILE ============ -->
+  <div class="modal-overlay" id="profileModal">
+    <div class="modal modal-large">
+      <button class="modal-close" data-close="profileModal">&times;</button>
+      <div id="profileContent"></div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: CONFIRM DELETE ============ -->
+  <div class="modal-overlay" id="confirmModal">
+    <div class="modal modal-small">
+      <h3>Confirm Delete</h3>
+      <p id="confirmMessage">Are you sure you want to delete this student? This cannot be undone.</p>
+      <div class="form-actions">
+        <button class="btn-danger" id="confirmDeleteBtn">Yes, Delete</button>
+        <button class="btn-secondary" data-close="confirmModal">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: ADD / UPDATE PAYMENT ============ -->
+  <div class="modal-overlay" id="paymentModal">
+    <div class="modal modal-small">
+      <button class="modal-close" data-close="paymentModal">&times;</button>
+      <h3>Update Payment</h3>
+      <input type="hidden" id="paymentStudentId" />
+      <div class="field">
+        <label for="newPaymentAmount">Payment Amount *</label>
+        <input type="number" id="newPaymentAmount" min="1" />
+        <span class="field-error" id="err-newPaymentAmount"></span>
+      </div>
+      <div class="field">
+        <label for="newPaymentMode">Payment Mode *</label>
+        <select id="newPaymentMode">
+          <option>Cash</option><option>UPI</option><option>Card</option><option>Bank</option>
+        </select>
+      </div>
+      <div class="form-actions">
+        <button class="btn-primary" id="savePaymentBtn">Add Payment</button>
+        <button class="btn-secondary" data-close="paymentModal">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ MODAL: ID CARD PREVIEW ============ -->
+  <div class="modal-overlay" id="idCardModal">
+    <div class="modal modal-small">
+      <button class="modal-close" data-close="idCardModal">&times;</button>
+      <div id="idCardContent"></div>
+      <div class="form-actions">
+        <button class="btn-primary" id="printIdCardBtn">Print ID Card</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ PRINT-ONLY AREA (fee receipt) ============ -->
+  <div id="printArea" class="print-only"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
